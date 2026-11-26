@@ -34,6 +34,11 @@ services:
       GOOGLE_CLIENT_SECRET: ${NILKANI06_GOOGLE_CLIENT_SECRET:-}
       GOOGLE_ALLOWED_USERS: ${NILKANI06_GOOGLE_ALLOWED_USERS:-}
       PROXY_BEARER_TOKEN: ${NILKANI06_AGENT_MCP_TOKEN:-}
+      # ログインした人のメールアドレスを上流へ渡す。六世の MCP サーバーはこれで人ごとにレーンを分け、
+      # 管理チャンネル並みにする人を見分ける（六世の側は boot.env の NILKANI_MCP_SERVE_USER_HEADER と組）。
+      # sigbit はこの名前のヘッダを、外から来た値を消してから自分で確かめた値で入れ直す（v2.11.0 のソースで確かめた）。
+      # ⚠️ この行を外すと、外から付けた同じ名前のヘッダがそのまま上流に届く。外すときは六世の側の設定も一緒に外す。
+      HEADER_MAPPING: /email:X-Forwarded-Email
     volumes:
       - ./data/nilkani06:/data
 

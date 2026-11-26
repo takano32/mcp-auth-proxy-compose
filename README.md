@@ -61,7 +61,17 @@ nilkani06.no32.tk {
 - `zerozari00.no32.tk` の DNS をこの箱に向ける（今はワイルドカードで別の箱に行く）。向いたら Caddyfile の注釈の `zerozari00.no32.tk` のサイトを生かして reload。
 - Google の画面で、リダイレクト URI `https://zerozari00.no32.tk/.auth/google/callback` を足す（`https://nilkani06.no32.tk/.auth/google/callback` は登録済み）。OAuth の同意画面は Testing のままなので、ログインする人をテストユーザーに入れる。
 - `.env` の `ZEROZARI00_GOOGLE_ALLOWED_USERS` に坂本さんのアドレスを入れる（今は仮に takano32 だけ）。入れたら `docker compose up -d sigbit-zerozari00`。
-- 六世の MCP サーバー本体（10701）はまだ。上流が無いあいだは、ログインまでは通り、その先が 502 になる。坂本さんの側（10702）は口があり、鍵を求めるのは gateway の起こし直しのあと。
+- 六世の MCP サーバー本体（10701）は、六世のリポの `skills/ops/mcp-serve` にある。本流の claude が子として起こすので、MCP サーバーの登録と本流の再起動が要る（手順はあちらの `SKILL.md`）。起きるまでは、ログインまでは通り、その先が 502 になる。坂本さんの側（10702）は口があり、鍵を求めるのは gateway の起こし直しのあと。
+- 六世の `.env` に `AGENT_MCP_ADMIN_USERS=<takano32 の Google のメールアドレス>` を足す。六世の MCP サーバーが管理チャンネル並みに扱う人の一覧で、足すまでは誰がログインしても厳格な分離のレーンになる。ここの `NILKANI06_GOOGLE_ALLOWED_USERS` に人を足しても、あちらに書かない限りその人は厳格な分離のまま。
+
+## 六世の側：ログインした人を上流へ渡す
+
+`sigbit-nilkani06` には `HEADER_MAPPING: /email:X-Forwarded-Email` を入れてある（2026-11-26）。Google でログインした人のメールアドレスが、`X-Forwarded-Email` で六世の MCP サーバーに届く。六世の MCP サーバーはこれで人ごとにレーン（会話の宛先）を分け、`AGENT_MCP_ADMIN_USERS` に書いてある人のレーンだけを管理チャンネル並みに扱う。
+
+- sigbit は、対応づけたヘッダの名前を外から来た要求からいったん消し、自分で確かめた値で入れ直す。メールアドレスが取れなかったときは消したままにする（v2.11.0 のソース `pkg/mcp-proxy/main.go` で確かめた）。外から同じ名前のヘッダを付けても、上流には届かない。
+- 六世の側は、`boot.env` の `NILKANI_MCP_SERVE_USER_HEADER=X-Forwarded-Email` と組で効く。**この2つは必ず一緒に入れ、外すときも一緒に外す。**sigbit の設定だけを外すと、外から付けたヘッダがそのまま上流に届き、六世がそれを信じる。
+- 同じ箱の中で鍵（`NILKANI06_AGENT_MCP_TOKEN`）を読めるプロセスは、sigbit を通さずに 10701 へ要求を送り、ヘッダを自分で付けられる。鍵は `.env`（600）にあり、読めるのは takano32 の権限で動くプロセスだけ。
+- 実際にログインした要求でヘッダが届くところは、ログインが要るので確かめていない。つないだあと、六世の MCP の道具 `whoami` を呼ぶと、誰と見分けられたかとレーンの扱いが返る。
 
 ## 坂本さんの側に要ること
 
@@ -73,7 +83,7 @@ nilkani06.no32.tk {
 - Google ログインの戻り先は `https://zerozari00.no32.tk/.auth/google/callback`。これは sigbit が受けるので、坂本さんの MCP サーバーは関わらない。Google のクライアントは2案：
   - 六世と同じクライアントにリダイレクト URI を足す（今の `.env` はこの形で、同じ ID と秘密を写してある）。手間は少ないが、同意画面の名前とテストユーザーが共通になる。
   - 坂本さん用に別のクライアントを作り、`ZEROZARI00_GOOGLE_CLIENT_ID` と `ZEROZARI00_GOOGLE_CLIENT_SECRET` を差し替える。片方の秘密を回し直してももう片方に響かない。
-- ログインした人のメールを上流で使いたいときは、sigbit の `HEADER_MAPPING`（例 `/email:X-Forwarded-Email`）で渡せる（資料にある。試していない）。
+- ログインした人のメールを上流で使いたいときは、sigbit の `HEADER_MAPPING`（例 `/email:X-Forwarded-Email`）で渡せる。六世の側には入れた（上の「六世の側：ログインした人を上流へ渡す」）。坂本さんの側には入れていない。
 
 ## 確かめたこと（2026-11-26）
 
@@ -81,4 +91,5 @@ nilkani06.no32.tk {
 - 未ログインの `POST /mcp` は 401 と `WWW-Authenticate: Bearer resource_metadata="https://<host>/.well-known/oauth-protected-resource/mcp"`。`/.well-known/oauth-authorization-server` の issuer はそれぞれ自分のホスト名。データは `data/nilkani06/` と `data/zerozari00/` に別々にできた。
 - 手元で偽の上流（10701 で 200 を返す python）を立てて試し、未ログインの要求が上流まで届かないことを見た。確かめたあと偽の上流は止めた。
 - Caddy に `nilkani06.no32.tk` を足して reload、Let's Encrypt の証明書を tls-alpn-01 で取れた。外から `https://nilkani06.no32.tk/mcp` が 401、クライアントの動的登録 `/.idp/register` が通り、`/.idp/auth` から `/.auth/login`、`/.auth/google` を経て Google の認可画面へ、戻り先 `https://nilkani06.no32.tk/.auth/google/callback` で飛ぶところまで。Google で実際にログインする先は試していない。既存の `a1-free.no32.tk` は前と同じ 200 と 308。
+- `sigbit-nilkani06` に `HEADER_MAPPING` を足して、そのコンテナだけ作り直した（`docker compose up -d sigbit-nilkani06`）。起きて 10301 で待ち受け、未ログインの `POST /mcp` は `X-Forwarded-Email` を付けても 401、issuer は同じ。坂本さんの側のコンテナは動いたままだった。
 - 坂本さんの口に鍵を足した版を、空いた番号（10798）で hermes の代わりに `cat` を当てて試した：`/healthz` 200、鍵なしの `POST /mcp` 401、鍵ありで 200、鍵は `ps` に出ない、止めると番号が空く。
