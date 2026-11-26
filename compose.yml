@@ -1,0 +1,57 @@
+# 外のエージェント（ChatGPT・Gemini など）向けの認証の入口。sigbit/mcp-auth-proxy をホスト名ごとに1つずつ立てる。
+# 外の Caddy（~/opt/caddy-docker、80/443）がホスト名で分けてここへ渡し、ここで Google ログインを通った要求だけを
+# 上流の MCP サーバーへ流す。番号は下2桁で組にする：sigbit 127.0.0.1:1030N → サービス 127.0.0.1:1070N。
+#
+# インスタンスは使う側（システム）ごとに分ける。設定・秘密・データの置き場はインスタンスごとに別で、
+# 片方の秘密はもう片方に効かない。サービスも別なので、片方だけ止めたり起こし直したりできる
+# （docker compose restart sigbit-zerozari00 など）。足し方は README。
+#
+# network_mode: host にして、127.0.0.1 の上流（1070N）にそのまま届くようにする。待ち受けも 127.0.0.1 だけ。
+# TLS は前の Caddy が持つので、sigbit 自身の自動 TLS は切る（NO_AUTO_TLS）。
+name: sigbit
+
+x-sigbit: &sigbit
+  image: ghcr.io/sigbit/mcp-auth-proxy:v2.11.0
+  restart: unless-stopped
+  network_mode: host
+  # データ（署名の鍵、登録したクライアント、トークン）を手元の uid で持つ
+  user: "1001:1001"
+
+services:
+  # 六世：nilkani06.no32.tk → 127.0.0.1:10301 → 六世の MCP サーバー 127.0.0.1:10701
+  sigbit-nilkani06:
+    <<: *sigbit
+    container_name: sigbit-nilkani06
+    command: ["http://127.0.0.1:10701"]
+    environment:
+      EXTERNAL_URL: https://nilkani06.no32.tk
+      LISTEN: 127.0.0.1:10301
+      TLS_LISTEN: 127.0.0.1:10401   # NO_AUTO_TLS なので使わない。既定の :443 を Caddy とぶつけないための置き場
+      NO_AUTO_TLS: "true"
+      TRUSTED_PROXIES: 127.0.0.1/32   # CIDR で書く（素の IP だと起動時に落ちる。2026-11-26 実測）
+      DATA_PATH: /data
+      GOOGLE_CLIENT_ID: ${NILKANI06_GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${NILKANI06_GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_ALLOWED_USERS: ${NILKANI06_GOOGLE_ALLOWED_USERS:-}
+      PROXY_BEARER_TOKEN: ${NILKANI06_AGENT_MCP_TOKEN:-}
+    volumes:
+      - ./data/nilkani06:/data
+
+  # 坂本さん：zerozari00.no32.tk → 127.0.0.1:10302 → 坂本さんの MCP サーバー 127.0.0.1:10702
+  sigbit-zerozari00:
+    <<: *sigbit
+    container_name: sigbit-zerozari00
+    command: ["http://127.0.0.1:10702"]
+    environment:
+      EXTERNAL_URL: https://zerozari00.no32.tk
+      LISTEN: 127.0.0.1:10302
+      TLS_LISTEN: 127.0.0.1:10402
+      NO_AUTO_TLS: "true"
+      TRUSTED_PROXIES: 127.0.0.1/32   # CIDR で書く（素の IP だと起動時に落ちる。2026-11-26 実測）
+      DATA_PATH: /data
+      GOOGLE_CLIENT_ID: ${ZEROZARI00_GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${ZEROZARI00_GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_ALLOWED_USERS: ${ZEROZARI00_GOOGLE_ALLOWED_USERS:-}
+      PROXY_BEARER_TOKEN: ${ZEROZARI00_AGENT_MCP_TOKEN:-}
+    volumes:
+      - ./data/zerozari00:/data
