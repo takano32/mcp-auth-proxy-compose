@@ -69,7 +69,7 @@ nilkani06.no32.tk {
 `sigbit-nilkani06` には `HEADER_MAPPING: /email:X-Forwarded-Email` を入れてある（2026-11-26）。Google でログインした人のメールアドレスが、`X-Forwarded-Email` で六世の MCP サーバーに届く。六世の MCP サーバーはこれで人ごとにレーン（会話の宛先）を分け、`AGENT_MCP_ADMIN_USERS` に書いてある人のレーンだけを管理チャンネル並みに扱う。
 
 - sigbit は、対応づけたヘッダの名前を外から来た要求からいったん消し、自分で確かめた値で入れ直す。メールアドレスが取れなかったときは消したままにする（v2.11.0 のソース `pkg/mcp-proxy/main.go` で確かめた）。外から同じ名前のヘッダを付けても、上流には届かない。
-- 六世の側は、`boot.env` の `NILKANI_MCP_SERVE_USER_HEADER=X-Forwarded-Email` と組で効く。**この2つは必ず一緒に入れ、外すときも一緒に外す。**sigbit の設定だけを外すと、外から付けたヘッダがそのまま上流に届き、六世がそれを信じる。
+- 六世の側は、`boot.env` の `NILKANI_MCP_SERVE_USER_HEADER=X-Forwarded-Email` と組で効く。**この2つは必ず一緒に入れ、外すときも一緒に外す**。sigbit の設定だけを外すと、外から付けたヘッダがそのまま上流に届き、六世がそれを信じる。
 - 同じ箱の中で鍵（`NILKANI06_AGENT_MCP_TOKEN`）を読めるプロセスは、sigbit を通さずに 10701 へ要求を送り、ヘッダを自分で付けられる。鍵は `.env`（600）にあり、読めるのは takano32 の権限で動くプロセスだけ。
 - 実際にログインした要求でヘッダが届くところは、ログインが要るので確かめていない。つないだあと、六世の MCP の道具 `whoami` を呼ぶと、誰と見分けられたかとレーンの扱いが返る。
 
