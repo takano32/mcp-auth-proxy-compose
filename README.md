@@ -1,4 +1,4 @@
-# sigbit-docker
+# mcp-auth-proxy-docker
 
 外のエージェント（ChatGPT・Gemini など）から MCP サーバーに入るときの認証の入口。
 [sigbit/mcp-auth-proxy](https://github.com/sigbit/mcp-auth-proxy) v2.11.0（ghcr の arm64 イメージ、MIT）を、ホスト名ごとに1つずつ立てる。
@@ -8,8 +8,8 @@
 
 ```
 外 ──443──> Caddy（~/opt/caddy-docker、ホスト名で分ける）
-  nilkani06.no32.tk  ─> sigbit-nilkani06  127.0.0.1:10301 ─> 六世の MCP サーバー      127.0.0.1:10701
-  zerozari00.no32.tk ─> sigbit-zerozari00 127.0.0.1:10302 ─> 坂本さんの MCP サーバー  127.0.0.1:10702
+  nilkani06.no32.tk  ─> mcp-auth-proxy-nilkani06  127.0.0.1:10301 ─> 六世の MCP サーバー      127.0.0.1:10701
+  zerozari00.no32.tk ─> mcp-auth-proxy-zerozari00 127.0.0.1:10302 ─> 坂本さんの MCP サーバー  127.0.0.1:10702
 ```
 
 - 番号は下2桁で組にする：sigbit `127.0.0.1:1030N` → サービス `127.0.0.1:1070N`。
@@ -24,21 +24,21 @@
 ## 使い方
 
 ```sh
-cd ~/opt/sigbit-docker
+cd ~/opt/mcp-auth-proxy-docker
 cp .env.example .env && chmod 600 .env    # 値を入れる。.env と data/ は版管理の外
 docker compose up -d
-docker compose restart sigbit-zerozari00   # 片方だけ起こし直す
-docker compose stop sigbit-nilkani06       # 片方だけ止める
-docker compose logs -f sigbit-nilkani06
+docker compose restart mcp-auth-proxy-zerozari00   # 片方だけ起こし直す
+docker compose stop mcp-auth-proxy-nilkani06       # 片方だけ止める
+docker compose logs -f mcp-auth-proxy-nilkani06
 ```
 
 ## インスタンスを足す（3つ目から）
 
 N を次の番号にする（例：03）。名前 `<name>`（小文字）、ホスト名 `<host>`。
 
-1. `compose.yml` の既存のサービスを1つ写して、`sigbit-<name>`、`container_name`、`command: ["http://127.0.0.1:1070N"]`、`EXTERNAL_URL: https://<host>`、`LISTEN: 127.0.0.1:1030N`、`TLS_LISTEN: 127.0.0.1:1040N`、変数の頭 `<NAME>_*`、`./data/<name>:/data` を書き換える。
+1. `compose.yml` の既存のサービスを1つ写して、`mcp-auth-proxy-<name>`、`container_name`、`command: ["http://127.0.0.1:1070N"]`、`EXTERNAL_URL: https://<host>`、`LISTEN: 127.0.0.1:1030N`、`TLS_LISTEN: 127.0.0.1:1040N`、変数の頭 `<NAME>_*`、`./data/<name>:/data` を書き換える。
 2. `.env.example` と `.env` に `<NAME>_GOOGLE_CLIENT_ID`、`<NAME>_GOOGLE_CLIENT_SECRET`、`<NAME>_GOOGLE_ALLOWED_USERS`、`<NAME>_AGENT_MCP_TOKEN` を足す。トークンはほかと別に作る（`python3 -c 'import secrets;print(secrets.token_urlsafe(32))'`）。
-3. `mkdir -m 700 data/<name>` してから `docker compose up -d sigbit-<name>`（ほかのインスタンスは止まらない）。
+3. `mkdir -m 700 data/<name>` してから `docker compose up -d mcp-auth-proxy-<name>`（ほかのインスタンスは止まらない）。
 4. 確かめる：`curl -s -o /dev/null -w '%{http_code}\n' -X POST 127.0.0.1:1030N/mcp` が 401、`curl -s 127.0.0.1:1030N/.well-known/oauth-authorization-server` の issuer が `https://<host>/`。
 5. DNS の `<host>` がこの箱（<箱の IP>）を向いたのを `dig +short <host>` で確かめてから、下の Caddy のサイトを足す。Google のクライアントにリダイレクト URI `https://<host>/.auth/google/callback` を足す（下）。
 
@@ -60,13 +60,13 @@ nilkani06.no32.tk {
 
 - `zerozari00.no32.tk` の DNS をこの箱に向ける（今はワイルドカードで別の箱に行く）。向いたら Caddyfile の注釈の `zerozari00.no32.tk` のサイトを生かして reload。
 - Google の画面で、リダイレクト URI `https://zerozari00.no32.tk/.auth/google/callback` を足す（`https://nilkani06.no32.tk/.auth/google/callback` は登録済み）。OAuth の同意画面は Testing のままなので、ログインする人をテストユーザーに入れる。
-- `.env` の `ZEROZARI00_GOOGLE_ALLOWED_USERS` に坂本さんのアドレスを入れる（今は仮に takano32 だけ）。入れたら `docker compose up -d sigbit-zerozari00`。
+- `.env` の `ZEROZARI00_GOOGLE_ALLOWED_USERS` に坂本さんのアドレスを入れる（今は仮に takano32 だけ）。入れたら `docker compose up -d mcp-auth-proxy-zerozari00`。
 - 六世の MCP サーバー本体（10701）は、六世のリポの `skills/ops/mcp-serve` にある。本流の claude が子として起こすので、MCP サーバーの登録と本流の再起動が要る（手順はあちらの `SKILL.md`）。起きるまでは、ログインまでは通り、その先が 502 になる。坂本さんの側（10702）は口があり、鍵を求めるのは gateway の起こし直しのあと。
 - 六世の `.env` に `AGENT_MCP_ADMIN_USERS=<takano32 の Google のメールアドレス>` を足す。六世の MCP サーバーが管理チャンネル並みに扱う人の一覧で、足すまでは誰がログインしても厳格な分離のレーンになる。ここの `NILKANI06_GOOGLE_ALLOWED_USERS` に人を足しても、あちらに書かない限りその人は厳格な分離のまま。
 
 ## 六世の側：ログインした人を上流へ渡す
 
-`sigbit-nilkani06` には `HEADER_MAPPING: /email:X-Forwarded-Email` を入れてある（2026-11-26）。Google でログインした人のメールアドレスが、`X-Forwarded-Email` で六世の MCP サーバーに届く。六世の MCP サーバーはこれで人ごとにレーン（会話の宛先）を分け、`AGENT_MCP_ADMIN_USERS` に書いてある人のレーンだけを管理チャンネル並みに扱う。
+`mcp-auth-proxy-nilkani06` には `HEADER_MAPPING: /email:X-Forwarded-Email` を入れてある（2026-11-26）。Google でログインした人のメールアドレスが、`X-Forwarded-Email` で六世の MCP サーバーに届く。六世の MCP サーバーはこれで人ごとにレーン（会話の宛先）を分け、`AGENT_MCP_ADMIN_USERS` に書いてある人のレーンだけを管理チャンネル並みに扱う。
 
 - sigbit は、対応づけたヘッダの名前を外から来た要求からいったん消し、自分で確かめた値で入れ直す。メールアドレスが取れなかったときは消したままにする（v2.11.0 のソース `pkg/mcp-proxy/main.go` で確かめた）。外から同じ名前のヘッダを付けても、上流には届かない。
 - 六世の側は、`boot.env` の `NILKANI_MCP_SERVE_USER_HEADER=X-Forwarded-Email` と組で効く。**この2つは必ず一緒に入れ、外すときも一緒に外す**。sigbit の設定だけを外すと、外から付けたヘッダがそのまま上流に届き、六世がそれを信じる。
@@ -91,5 +91,5 @@ nilkani06.no32.tk {
 - 未ログインの `POST /mcp` は 401 と `WWW-Authenticate: Bearer resource_metadata="https://<host>/.well-known/oauth-protected-resource/mcp"`。`/.well-known/oauth-authorization-server` の issuer はそれぞれ自分のホスト名。データは `data/nilkani06/` と `data/zerozari00/` に別々にできた。
 - 手元で偽の上流（10701 で 200 を返す python）を立てて試し、未ログインの要求が上流まで届かないことを見た。確かめたあと偽の上流は止めた。
 - Caddy に `nilkani06.no32.tk` を足して reload、Let's Encrypt の証明書を tls-alpn-01 で取れた。外から `https://nilkani06.no32.tk/mcp` が 401、クライアントの動的登録 `/.idp/register` が通り、`/.idp/auth` から `/.auth/login`、`/.auth/google` を経て Google の認可画面へ、戻り先 `https://nilkani06.no32.tk/.auth/google/callback` で飛ぶところまで。Google で実際にログインする先は試していない。既存の `a1-free.no32.tk` は前と同じ 200 と 308。
-- `sigbit-nilkani06` に `HEADER_MAPPING` を足して、そのコンテナだけ作り直した（`docker compose up -d sigbit-nilkani06`）。起きて 10301 で待ち受け、未ログインの `POST /mcp` は `X-Forwarded-Email` を付けても 401、issuer は同じ。坂本さんの側のコンテナは動いたままだった。
+- `mcp-auth-proxy-nilkani06` に `HEADER_MAPPING` を足して、そのコンテナだけ作り直した（`docker compose up -d mcp-auth-proxy-nilkani06`）。起きて 10301 で待ち受け、未ログインの `POST /mcp` は `X-Forwarded-Email` を付けても 401、issuer は同じ。坂本さんの側のコンテナは動いたままだった。
 - 坂本さんの口に鍵を足した版を、空いた番号（10798）で hermes の代わりに `cat` を当てて試した：`/healthz` 200、鍵なしの `POST /mcp` 401、鍵ありで 200、鍵は `ps` に出ない、止めると番号が空く。

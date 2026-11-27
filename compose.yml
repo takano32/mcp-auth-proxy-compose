@@ -4,13 +4,13 @@
 #
 # インスタンスは使う側（システム）ごとに分ける。設定・秘密・データの置き場はインスタンスごとに別で、
 # 片方の秘密はもう片方に効かない。サービスも別なので、片方だけ止めたり起こし直したりできる
-# （docker compose restart sigbit-zerozari00 など）。足し方は README。
+# （docker compose restart mcp-auth-proxy-zerozari00 など）。足し方は README。
 #
 # network_mode: host にして、127.0.0.1 の上流（1070N）にそのまま届くようにする。待ち受けも 127.0.0.1 だけ。
 # TLS は前の Caddy が持つので、sigbit 自身の自動 TLS は切る（NO_AUTO_TLS）。
-name: sigbit
+name: mcp-auth-proxy
 
-x-sigbit: &sigbit
+x-mcp-auth-proxy: &mcp-auth-proxy
   image: ghcr.io/sigbit/mcp-auth-proxy:v2.11.0
   restart: unless-stopped
   network_mode: host
@@ -19,9 +19,9 @@ x-sigbit: &sigbit
 
 services:
   # 六世：nilkani06.no32.tk → 127.0.0.1:10301 → 六世の MCP サーバー 127.0.0.1:10701
-  sigbit-nilkani06:
-    <<: *sigbit
-    container_name: sigbit-nilkani06
+  mcp-auth-proxy-nilkani06:
+    <<: *mcp-auth-proxy
+    container_name: mcp-auth-proxy-nilkani06
     command: ["http://127.0.0.1:10701"]
     environment:
       EXTERNAL_URL: https://nilkani06.no32.tk
@@ -43,9 +43,9 @@ services:
       - ./data/nilkani06:/data
 
   # 坂本さん：zerozari00.no32.tk → 127.0.0.1:10302 → 坂本さんの MCP サーバー 127.0.0.1:10702
-  sigbit-zerozari00:
-    <<: *sigbit
-    container_name: sigbit-zerozari00
+  mcp-auth-proxy-zerozari00:
+    <<: *mcp-auth-proxy
+    container_name: mcp-auth-proxy-zerozari00
     command: ["http://127.0.0.1:10702"]
     environment:
       EXTERNAL_URL: https://zerozari00.no32.tk
