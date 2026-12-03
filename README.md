@@ -10,6 +10,7 @@
 外 ──443──> Caddy（~/opt/caddy-docker、ホスト名で分ける）
   nilkani06.no32.tk  ─> mcp-auth-proxy-nilkani06  127.0.0.1:10301 ─> 六世の MCP サーバー      127.0.0.1:10701
   zerozari00.no32.tk ─> mcp-auth-proxy-zerozari00 127.0.0.1:10302 ─> 坂本さんの MCP サーバー  127.0.0.1:10702
+  chrome.no32.tk     ─> mcp-auth-proxy-chrome     127.0.0.1:10303 ─> chrome-docker の gateway    127.0.0.1:10703
 ```
 
 - 番号は下2桁で組にする：sigbit `127.0.0.1:1030N` → サービス `127.0.0.1:1070N`。
@@ -55,6 +56,26 @@ nilkani06.no32.tk {
 - 足したら `docker compose exec -w /etc/caddy caddy caddy validate --config /etc/caddy/Caddyfile`、通ってから `caddy reload`（再起動はしない）。
 - DNS がこの箱を向く前に足さない。証明書の取得が失敗を繰り返して、Let's Encrypt の回数制限に当たるおそれがある。`*.no32.tk` はワイルドカードで別の箱（<別の箱の IP>）を向いているので、個別のレコードが要る（2026-11-26 時点）。
 - `/.well-known/...`、`/.idp/*`、`/.auth/*`、`/mcp` は全部 sigbit が持つので、Caddy でパスを分けない。
+
+## ブラウザ（chrome.no32.tk）
+
+3つ目のインスタンス。上流は `~/opt/chrome-docker` の gateway（`docker compose up -d gateway`）で、MCP のセッションごとに
+Chrome のコンテナを1つ起こす（セッション同士でタブもクッキーも分かれる。作りと確かめたことは `~/opt/chrome-docker/README.md`
+の「HTTP で出す」）。2026-12-03 に足した。
+
+- `.env` の `CHROME_*` 4つ。Google のクライアントは六世と同じものを仮に写した（`ZEROZARI00_*` と同じ流儀）。`CHROME_AGENT_MCP_TOKEN` は新しく
+  作り、同じ値を `~/opt/chrome-docker/.env` の `CHROME_AGENT_MCP_TOKEN` に写してある（回し直すときは両方を同時に）。
+- `HEADER_MAPPING: /email:X-Forwarded-Email` を入れてある。gateway はこれをセッションを開いた人としてログに残すだけで、判定には使わない
+  （判定は Bearer と、推測できないセッション ID）。
+- Caddy のサイトは、DNS（`chrome.no32.tk` の A がこの箱）が公開リゾルバでそろってから足す。上の「Caddy に足すサイト」と同じ形：
+
+```caddy
+chrome.no32.tk {
+	reverse_proxy 127.0.0.1:10303
+}
+```
+
+- Google のクライアントにリダイレクト URI `https://chrome.no32.tk/.auth/google/callback` を足す（無いと Google が `redirect_uri_mismatch` で断る）。
 
 ## 手でやること（takano32）
 
