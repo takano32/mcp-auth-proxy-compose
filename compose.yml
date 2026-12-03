@@ -62,7 +62,7 @@ services:
       - ./data/zerozari00:/data
 
   # ブラウザ（chrome-devtools-mcp）：chrome.no32.tk → 127.0.0.1:10303 → ~/opt/chrome-docker の gateway 127.0.0.1:10703
-  # gateway は MCP のセッションごとに Chrome のコンテナを1つ起こす（セッション同士でタブもクッキーも分かれる）。
+  # gateway はログインした人（メールアドレス）ごとに Chrome のコンテナを1つ起こし、その人の MCP セッションで共有する。
   mcp-auth-proxy-chrome:
     <<: *mcp-auth-proxy
     container_name: mcp-auth-proxy-chrome
@@ -78,7 +78,7 @@ services:
       GOOGLE_CLIENT_SECRET: ${CHROME_GOOGLE_CLIENT_SECRET:-}
       GOOGLE_ALLOWED_USERS: ${CHROME_GOOGLE_ALLOWED_USERS:-}
       PROXY_BEARER_TOKEN: ${CHROME_AGENT_MCP_TOKEN:-}
-      # ログインした人のメールアドレスを上流へ渡す。gateway はセッションを開いた人として記録する（監査用）。
+      # ログインした人のメールアドレスを上流へ渡す。gateway はこれを Chrome の持ち主の鍵にする（外すと全員が1つを共有する）。
       # sigbit はこの名前のヘッダを、外から来た値を消してから自分で確かめた値で入れ直す。
       HEADER_MAPPING: /email:X-Forwarded-Email
     volumes:

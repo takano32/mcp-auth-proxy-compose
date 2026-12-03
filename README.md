@@ -59,14 +59,15 @@ nilkani06.no32.tk {
 
 ## ブラウザ（chrome.no32.tk）
 
-3つ目のインスタンス。上流は `~/opt/chrome-docker` の gateway（`docker compose up -d gateway`）で、MCP のセッションごとに
-Chrome のコンテナを1つ起こす（セッション同士でタブもクッキーも分かれる。作りと確かめたことは `~/opt/chrome-docker/README.md`
-の「HTTP で出す」）。2026-12-03 に足した。
+3つ目のインスタンス。上流は `~/opt/chrome-docker` の gateway（`docker compose up -d gateway`）で、ログインした人（メールアドレス）
+ごとに Chrome のコンテナを1つ起こし、その人の MCP セッションは全部それを共有する（人と人はタブもクッキーも分かれる。ChatGPT は
+ツールを呼ぶたびに新しいセッションを開くので、セッションごとにすると呼び出しの間でブラウザが変わってしまう。作りと確かめたことは
+`~/opt/chrome-docker/README.md` の「HTTP で出す」）。2026-12-03 に足した。
 
 - `.env` の `CHROME_*` 4つ。Google のクライアントは六世と同じものを仮に写した（`ZEROZARI00_*` と同じ流儀）。`CHROME_AGENT_MCP_TOKEN` は新しく
   作り、同じ値を `~/opt/chrome-docker/.env` の `CHROME_AGENT_MCP_TOKEN` に写してある（回し直すときは両方を同時に）。
-- `HEADER_MAPPING: /email:X-Forwarded-Email` を入れてある。gateway はこれをセッションを開いた人としてログに残すだけで、判定には使わない
-  （判定は Bearer と、推測できないセッション ID）。
+- `HEADER_MAPPING: /email:X-Forwarded-Email` を入れてある。gateway はこれを Chrome の持ち主の鍵にする（人ごとに1つ。別の人は別の
+  Chrome で、別の人の札は使えない）。**外すと、全員が `default` の1つの Chrome を共有する。**
 - Caddy のサイトは、DNS（`chrome.no32.tk` の A がこの箱）が公開リゾルバでそろってから足す。上の「Caddy に足すサイト」と同じ形：
 
 ```caddy
