@@ -1,4 +1,4 @@
-# mcp-auth-proxy-docker
+# mcp-auth-proxy-compose
 
 外のエージェント（ChatGPT・Gemini など）から MCP サーバーに入るときの認証の入口。
 [sigbit/mcp-auth-proxy](https://github.com/sigbit/mcp-auth-proxy) v2.11.0（ghcr の arm64 イメージ、MIT）を、ホスト名ごとに1つずつ立てる。
@@ -7,10 +7,10 @@
 ## 形
 
 ```
-外 ──443──> Caddy（~/opt/caddy-docker、ホスト名で分ける）
+外 ──443──> Caddy（~/opt/caddy-compose、ホスト名で分ける）
   nilkani06.no32.tk  ─> mcp-auth-proxy-nilkani06  127.0.0.1:10301 ─> 六世の MCP サーバー      127.0.0.1:10701
   zerozari00.no32.tk ─> mcp-auth-proxy-zerozari00 127.0.0.1:10302 ─> 坂本さんの MCP サーバー  127.0.0.1:10702
-  chrome.no32.tk     ─> mcp-auth-proxy-chrome     127.0.0.1:10303 ─> chrome-docker の gateway    127.0.0.1:10703
+  chrome.no32.tk     ─> mcp-auth-proxy-chrome     127.0.0.1:10303 ─> chrome-compose の gateway   127.0.0.1:10703
 ```
 
 - 番号は下2桁で組にする：sigbit `127.0.0.1:1030N` → サービス `127.0.0.1:1070N`。
@@ -25,7 +25,7 @@
 ## 使い方
 
 ```sh
-cd ~/opt/mcp-auth-proxy-docker
+cd ~/opt/mcp-auth-proxy-compose
 cp .env.example .env && chmod 600 .env    # 値を入れる。.env と data/ は版管理の外
 docker compose up -d
 docker compose restart mcp-auth-proxy-zerozari00   # 片方だけ起こし直す
@@ -45,7 +45,7 @@ N を次の番号にする（例：03）。名前 `<name>`（小文字）、ホ�
 
 ## Caddy に足すサイト
 
-Caddy の `Caddyfile` は版管理の外（~/opt/caddy-docker の `.gitignore`）。ホスト名ごとに1つ：
+Caddy の `Caddyfile` は版管理の外（~/opt/caddy-compose の `.gitignore`）。ホスト名ごとに1つ：
 
 ```caddy
 nilkani06.no32.tk {
@@ -59,13 +59,13 @@ nilkani06.no32.tk {
 
 ## ブラウザ（chrome.no32.tk）
 
-3つ目のインスタンス。上流は `~/opt/chrome-docker` の gateway（`docker compose up -d gateway`）で、ログインした人（メールアドレス）
+3つ目のインスタンス。上流は `~/opt/chrome-compose` の gateway（`docker compose up -d gateway`）で、ログインした人（メールアドレス）
 ごとに Chrome のコンテナを1つ起こし、その人の MCP セッションは全部それを共有する（人と人はタブもクッキーも分かれる。ChatGPT は
 ツールを呼ぶたびに新しいセッションを開くので、セッションごとにすると呼び出しの間でブラウザが変わってしまう。作りと確かめたことは
-`~/opt/chrome-docker/README.md` の「HTTP で出す」）。2026-12-03 に足した。
+`~/opt/chrome-compose/README.md` の「HTTP で出す」）。2026-12-03 に足した。
 
 - `.env` の `CHROME_*` 4つ。Google のクライアントは六世と同じものを仮に写した（`ZEROZARI00_*` と同じ流儀）。`CHROME_AGENT_MCP_TOKEN` は新しく
-  作り、同じ値を `~/opt/chrome-docker/.env` の `CHROME_AGENT_MCP_TOKEN` に写してある（回し直すときは両方を同時に）。
+  作り、同じ値を `~/opt/chrome-compose/.env` の `CHROME_AGENT_MCP_TOKEN` に写してある（回し直すときは両方を同時に）。
 - `HEADER_MAPPING: /email:X-Forwarded-Email` を入れてある。gateway はこれを Chrome の持ち主の鍵にする（人ごとに1つ。別の人は別の
   Chrome で、別の人の札は使えない）。**外すと、全員が `default` の1つの Chrome を共有する。**
 - Caddy のサイトは、DNS（`chrome.no32.tk` の A がこの箱）が公開リゾルバでそろってから足す。上の「Caddy に足すサイト」と同じ形：

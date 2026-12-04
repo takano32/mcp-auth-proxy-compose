@@ -1,5 +1,5 @@
 # 外のエージェント（ChatGPT・Gemini など）向けの認証の入口。sigbit/mcp-auth-proxy をホスト名ごとに1つずつ立てる。
-# 外の Caddy（~/opt/caddy-docker、80/443）がホスト名で分けてここへ渡し、ここで Google ログインを通った要求だけを
+# 外の Caddy（~/opt/caddy-compose、80/443）がホスト名で分けてここへ渡し、ここで Google ログインを通った要求だけを
 # 上流の MCP サーバーへ流す。番号は下2桁で組にする：sigbit 127.0.0.1:1030N → サービス 127.0.0.1:1070N。
 #
 # インスタンスは使う側（システム）ごとに分ける。設定・秘密・データの置き場はインスタンスごとに別で、
@@ -61,7 +61,7 @@ services:
     volumes:
       - ./data/zerozari00:/data
 
-  # ブラウザ（chrome-devtools-mcp）：chrome.no32.tk → 127.0.0.1:10303 → ~/opt/chrome-docker の gateway 127.0.0.1:10703
+  # ブラウザ（chrome-devtools-mcp）：chrome.no32.tk → 127.0.0.1:10303 → ~/opt/chrome-compose の gateway 127.0.0.1:10703
   # gateway はログインした人（メールアドレス）ごとに Chrome のコンテナを1つ起こし、その人の MCP セッションで共有する。
   mcp-auth-proxy-chrome:
     <<: *mcp-auth-proxy
