@@ -1,7 +1,7 @@
 # mcp-auth-proxy-compose
 
 外のエージェント（ChatGPT・Gemini など）から MCP サーバーに入るときの認証の入口。
-[sigbit/mcp-auth-proxy](https://github.com/sigbit/mcp-auth-proxy) v2.11.0（ghcr の arm64 イメージ、MIT）を、ホスト名ごとに1つずつ立てる。
+[sigbit/mcp-auth-proxy](https://github.com/sigbit/mcp-auth-proxy) v2.11.1（ghcr の arm64 イメージ、MIT）を、ホスト名ごとに1つずつ立てる。
 ログインは Google。通った要求だけを、固定の Bearer（`AGENT_MCP_TOKEN`）を付けて上流の MCP サーバーへ流す。
 
 ## 形

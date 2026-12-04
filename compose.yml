@@ -11,7 +11,7 @@
 name: mcp-auth-proxy
 
 x-mcp-auth-proxy: &mcp-auth-proxy
-  image: ghcr.io/sigbit/mcp-auth-proxy:v2.11.0
+  image: ghcr.io/sigbit/mcp-auth-proxy:v2.11.1
   restart: unless-stopped
   network_mode: host
   # データ（署名の鍵、登録したクライアント、トークン）を手元の uid で持つ
