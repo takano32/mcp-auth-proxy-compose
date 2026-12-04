@@ -61,7 +61,7 @@ services:
     volumes:
       - ./data/zerozari00:/data
 
-  # ブラウザ（chrome-devtools-mcp）：chrome.no32.tk → 127.0.0.1:10303 → ~/opt/chrome-compose の gateway 127.0.0.1:10703
+  # ブラウザ（chrome-devtools-mcp）：chrome.no32.tk → 127.0.0.1:10303 → ~/opt/chrome-devtools-mcp-compose の gateway 127.0.0.1:10703
   # gateway はログインした人（メールアドレス）ごとに Chrome のコンテナを1つ起こし、その人の MCP セッションで共有する。
   mcp-auth-proxy-chrome:
     <<: *mcp-auth-proxy
