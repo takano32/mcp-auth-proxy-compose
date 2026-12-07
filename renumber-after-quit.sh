@@ -176,6 +176,12 @@ for l in open(sys.argv[1], encoding="utf-8"):
   log "   書き換えて enabled=true に戻した（gateway は 30 秒ごとに拾う。gateway.log の MCP servers reconciled）"
 )
 
+# ---- 7b. 六世の chrome-devtools をつなぎ直す ----
+# 六世の claude は gateway が 10701 に移る前に起きるので、起動時の接続は外れる。/quit をもう一度せず、
+# /mcp reconnect を本流のペインに注入する（本流のターンが終わってから届く）。
+log "7b. 六世の chrome-devtools を /mcp reconnect でつなぎ直す（注入）"
+setsid -f python3 /home/takano32/nilkani06/skills/hindsight/mcp-reconnect.py chrome-devtools || log "   注入の起動に失敗（手で /mcp reconnect chrome-devtools）"
+
 # ---- 8. 確かめる ----
 log "8. 外から3つのホスト名の /mcp"
 fail=0
