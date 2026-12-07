@@ -181,7 +181,8 @@ log "8. 外から3つのホスト名の /mcp"
 fail=0
 for h in nilkani06.no32.tk zerozari00.no32.tk chrome.no32.tk; do
   hdr=$(curl -s -D - -o /dev/null -m 15 -X POST "https://$h/mcp" || true)
-  c=$(printf '%s' "$hdr" | sed -n '1s/^HTTP[^ ]* \([0-9]*\).*/\1/p')
+  # 外向きの HTTP プロキシを通ると先頭に「200 Connection Established」が付くので、最後のステータス行を読む
+  c=$(printf '%s' "$hdr" | sed -n 's/^HTTP[^ ]* \([0-9]*\).*/\1/p' | tail -1)
   if [[ "$c" == 401 ]] && printf '%s' "$hdr" | grep -qi "resource_metadata=\"https://$h/"; then
     log "   $h 401 ok"
   else
