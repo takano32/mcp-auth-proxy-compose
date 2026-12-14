@@ -14,6 +14,12 @@ name: mcp-auth-proxy
 x-mcp-auth-proxy: &mcp-auth-proxy
   image: ghcr.io/sigbit/mcp-auth-proxy:v2.11.1
   restart: unless-stopped
+  # 常駐なので、ログを無限に溜めない（json-file の既定は上限が無い。最大 250MB で古いものから消える）
+  logging:
+    driver: json-file
+    options:
+      max-size: "50m"
+      max-file: "5"
   network_mode: host
   # データ（署名の鍵、登録したクライアント、トークン）を手元の uid で持つ
   user: "1001:1001"
